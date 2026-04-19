@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { AuthContext } from '../context/AuthContext';
 import { API_URL } from '../config';
-import { v4 as uuidv4 } from 'uuid';
 import { Plus, LogOut, Code, Users } from 'lucide-react';
 import './Dashboard.css';
 
