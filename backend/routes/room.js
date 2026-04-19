@@ -1,5 +1,5 @@
 const router = require("express").Router();
-const Room = require("../models/Room");
+const Room = require("../models/room");
 const { v4: uuidv4 } = require("uuid");
 
 // Create Room
