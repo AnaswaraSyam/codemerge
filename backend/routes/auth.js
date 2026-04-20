@@ -17,7 +17,10 @@ router.post("/register", async (req, res) => {
     await user.save();
     res.json("User Registered");
   } catch (err) {
-    res.status(400).json(err);
+    if (err.code === 11000) {
+      return res.status(400).json("Email already exists in the system.");
+    }
+    res.status(400).json(err.message || "An error occurred during registration.");
   }
 });
 
@@ -34,7 +37,7 @@ router.post("/login", async (req, res) => {
 
     res.json({ token, user });
   } catch (err) {
-    res.status(400).json(err);
+    res.status(400).json(err.message || "An error occurred during login.");
   }
 });
 
