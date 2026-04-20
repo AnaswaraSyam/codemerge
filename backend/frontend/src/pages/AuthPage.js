@@ -27,7 +27,18 @@ const AuthPage = () => {
         alert('Registered successfully! Please log in.');
       }
     } catch (err) {
-      setError(err.response?.data || 'An error occurred');
+      const respData = err.response?.data;
+      let errMsg = 'An error occurred';
+      if (typeof respData === 'string' && respData !== '') {
+        errMsg = respData;
+      } else if (respData && respData.message) {
+        errMsg = respData.message;
+      } else if (respData && respData.error) {
+        errMsg = respData.error;
+      } else if (err.message) {
+        errMsg = err.message;
+      }
+      setError(errMsg);
     }
   };
 
