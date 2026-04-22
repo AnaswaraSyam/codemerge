@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useContext } from "react";
+import React, { useEffect, useState, useContext, useRef } from "react";
 import Editor from "@monaco-editor/react";
 import { socket } from "../socket";
 import axios from "axios";
@@ -25,6 +25,8 @@ const CodeEditor = ({ roomId }) => {
   const [language, setLanguage] = useState("javascript");
   const [output, setOutput] = useState("");
   const [isRunning, setIsRunning] = useState(false);
+  const versionRef = useRef(0);
+  const lastAutosavedCodeRef = useRef("");
 
   useEffect(() => {
     // Join room with username
@@ -32,12 +34,43 @@ const CodeEditor = ({ roomId }) => {
       socket.emit("joinRoom", { roomId, username: user.name });
     }
 
-    socket.on("codeUpdate", (newCode) => {
-      setCode(newCode);
-    });
+    const onRoomCode = ({ code: roomCode, version }) => {
+      if (typeof version === "number") versionRef.current = version;
+      if (typeof roomCode === "string" && roomCode.length) {
+        setCode(roomCode);
+        lastAutosavedCodeRef.current = roomCode;
+      } else {
+        setCode(DEFAULT_CODE[language]);
+        lastAutosavedCodeRef.current = DEFAULT_CODE[language];
+      }
+    };
 
-    return () => socket.off("codeUpdate");
-  }, [roomId, user]);
+    const onCodeUpdate = ({ code: newCode, version }) => {
+      if (typeof version === "number" && version <= versionRef.current) return;
+      if (typeof version === "number") versionRef.current = version;
+      if (typeof newCode === "string") setCode(newCode);
+    };
+
+    socket.on("roomCode", onRoomCode);
+    socket.on("codeUpdate", onCodeUpdate);
+
+    return () => {
+      socket.off("roomCode", onRoomCode);
+      socket.off("codeUpdate", onCodeUpdate);
+    };
+  }, [roomId, user, language]);
+
+  useEffect(() => {
+    // Periodic autosave (server persists room code on its own interval too)
+    const id = setInterval(() => {
+      if (!roomId) return;
+      if (code === lastAutosavedCodeRef.current) return;
+      socket.emit("codeAutosave", { roomId, code });
+      lastAutosavedCodeRef.current = code;
+    }, 5000);
+
+    return () => clearInterval(id);
+  }, [roomId, code]);
 
   const handleChange = (value) => {
     if (value === undefined) return;
