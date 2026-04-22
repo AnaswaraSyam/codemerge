@@ -40,4 +40,28 @@ router.get("/list/:userId", async (req, res) => {
   }
 });
 
+// Delete Room (only creator can delete)
+router.delete("/:roomId", async (req, res) => {
+  try {
+    const { roomId } = req.params;
+    const userId = req.body?.userId || req.query?.userId;
+
+    if (!userId) {
+      return res.status(400).json({ message: "userId is required" });
+    }
+
+    const room = await Room.findOne({ roomId });
+    if (!room) return res.status(404).json({ message: "Room not found" });
+
+    if (!userId || String(room.createdBy) !== String(userId)) {
+      return res.status(403).json({ message: "Only the creator can delete this room" });
+    }
+
+    await Room.deleteOne({ roomId });
+    res.json({ ok: true, roomId });
+  } catch (err) {
+    res.status(500).json({ message: err.message || "Failed to delete room" });
+  }
+});
+
 module.exports = router;
