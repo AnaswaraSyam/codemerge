@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { AuthContext } from '../context/AuthContext';
 import { API_URL } from '../config';
-import { Plus, LogOut, Code, Users } from 'lucide-react';
+import { Plus, LogOut, Code, Users, Trash2 } from 'lucide-react';
 import './Dashboard.css';
 
 const Dashboard = () => {
@@ -48,6 +48,21 @@ const Dashboard = () => {
       navigate(`/room/${joinRoomId}`);
     } catch (err) {
       alert('Failed to join room. Verify the Room ID.');
+    }
+  };
+
+  const handleDeleteRoom = async (e, room) => {
+    e.preventDefault();
+    e.stopPropagation();
+
+    const ok = window.confirm(`Delete workspace "${room.roomName || 'Untitled Room'}"? This cannot be undone.`);
+    if (!ok) return;
+
+    try {
+      await axios.delete(`${API_URL}/api/room/${room.roomId}`, { params: { userId: user._id } });
+      setRooms((prev) => prev.filter((r) => r.roomId !== room.roomId));
+    } catch (err) {
+      alert(err?.response?.data?.message || 'Failed to delete workspace');
     }
   };
 
@@ -103,6 +118,15 @@ const Dashboard = () => {
             ) : (
               rooms.map(room => (
                 <div key={room.roomId} className="room-item" onClick={() => navigate(`/room/${room.roomId}`)}>
+                  <button
+                    type="button"
+                    className="room-delete-btn"
+                    title={String(room.createdBy) === String(user._id) ? "Delete workspace" : "Only the creator can delete"}
+                    onClick={(e) => handleDeleteRoom(e, room)}
+                    disabled={String(room.createdBy) !== String(user._id)}
+                  >
+                    <Trash2 size={16} />
+                  </button>
                   <h4>{room.roomName || 'Untitled Room'}</h4>
                   <span className="room-id">ID: {room.roomId.substring(0, 8)}...</span>
                   <div className="room-meta">
